@@ -1,0 +1,14 @@
+{
+  "name": "ConvertKu — Convert File di HP",
+  "short_name": "ConvertKu",
+  "description": "Convert Word, PDF, Excel, gambar, audio, dan ekstrak MP3 dari video langsung di perangkat.",
+  "lang": "id",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f5f3ff",
+  "theme_color": "#4c1d95",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

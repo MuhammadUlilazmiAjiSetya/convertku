@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4c1d95">
+  <meta name="description" content="Convert file langsung di HP: Word ke PDF, PDF ke Word, Excel, gambar, audio, dan ekstrak MP3 dari video milikmu.">
+  <title>ConvertKu — Convert File di HP</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="42" height="42">
+      <div>
+        <strong>ConvertKu</strong>
+        <span>Convert file langsung di HP</span>
+      </div>
+    </div>
+    <button class="install-btn" id="installBtn" type="button">Pasang di Layar Utama</button>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Word ⇄ PDF • Excel • Gambar • Audio</p>
+      <h1>Pilih file, pilih format, unduh hasilnya.</h1>
+      <p>Semua proses jalan di HP/browser kamu. File tidak di-upload ke server mana pun.</p>
+      <div class="flow" aria-hidden="true">
+        <span>DOCX</span><b>⇄</b><span>PDF</span><b>•</b><span>XLSX</span><b>⇄</b><span>CSV</span><b>•</b><span>MP4</span><b>→</b><span>MP3</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <label class="drop" id="dropZone" for="fileInput">
+        <span class="drop-icon">🔄</span>
+        <strong>Pilih file yang mau di-convert</strong>
+        <span>atau seret file ke sini (di laptop)</span>
+      </label>
+      <input class="sr-only" id="fileInput" type="file">
+
+      <div class="file-info" id="fileInfo" hidden>
+        <div class="file-badge" id="fileBadge">FILE</div>
+        <div>
+          <strong id="fileName"></strong>
+          <span id="fileMeta"></span>
+        </div>
+        <button class="small-btn" id="clearBtn" type="button">Ganti</button>
+      </div>
+
+      <div class="convert-row" id="convertRow" hidden>
+        <label class="target-label">Ubah jadi
+          <select id="targetFormat"></select>
+        </label>
+        <button class="btn gradient" id="convertBtn" type="button">Convert sekarang</button>
+      </div>
+
+      <p class="status" id="status"></p>
+      <div class="results" id="results"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Format yang bisa di-convert</h2>
+      <div class="matrix">
+        <div><strong>📄 Dokumen</strong><span>DOCX → PDF, HTML, TXT, MD<br>PDF → DOCX, TXT, PNG, JPG<br>TXT / MD / HTML → PDF, DOCX</span></div>
+        <div><strong>📊 Spreadsheet &amp; data</strong><span>XLSX / XLS → CSV, JSON, HTML<br>CSV → XLSX, JSON, HTML<br>JSON → CSV, XLSX</span></div>
+        <div><strong>🖼️ Gambar</strong><span>PNG, JPG, WEBP, GIF, BMP, SVG<br>→ PNG, JPG, WEBP, PDF</span></div>
+        <div><strong>🎵 Audio &amp; video</strong><span>MP3, WAV, OGG, M4A → MP3, WAV<br>MP4, WEBM, MOV → MP3, WAV<br>(ambil suara dari video milikmu)</span></div>
+      </div>
+      <p class="note"><strong>Jujur soal batasnya:</strong> convert Word ⇄ PDF di HP hasilnya mendekati, bukan 100% sama persis seperti Microsoft Word. Tata letak rumit, tabel besar, dan font khusus bisa bergeser. PDF hasil scan gambar tidak punya teks, jadi PDF → Word-nya akan kosong. Format seperti PPT, PSD, AI, dan file .doc lama belum bisa, itu butuh server khusus.</p>
+    </section>
+
+    <section class="shortcut-note">
+      <h2>Pasang sebagai pintasan di HP</h2>
+      <p><strong>Android (Chrome):</strong> tap tombol <strong>Pasang di Layar Utama</strong> di atas, atau menu ⋮ → <strong>Tambahkan ke Layar utama / Instal aplikasi</strong>.</p>
+      <p><strong>iPhone (Safari):</strong> tap tombol <strong>Bagikan</strong> → <strong>Tambahkan ke Layar Utama</strong>.</p>
+      <p>Convert pertama untuk tiap jenis file butuh internet sebentar buat mengambil alatnya, setelah itu alatnya tersimpan di browser.</p>
+    </section>
+  </main>
+
+  <footer>ConvertKu • convert file tanpa upload untuk Muhammad</footer>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
