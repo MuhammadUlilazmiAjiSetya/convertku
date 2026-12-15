@@ -791,9 +791,9 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.matchMedia("(display-mode: fullscreen)").matches ||
     window.matchMedia("(display-mode: minimal-ui)").matches ||
     window.navigator.standalone === true;
-  const apply = () => { if (isInstalled()) btn.hidden = true; };
+  const apply = () => { if (isInstalled()) { btn.hidden = true; document.querySelectorAll(".shortcut-note").forEach((n) => { n.hidden = true; }); } };
   apply();
-  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; document.querySelectorAll(".shortcut-note").forEach((n) => { n.hidden = true; }); });
   ["standalone","fullscreen","minimal-ui"].forEach((mode) => {
     const mq = window.matchMedia(`(display-mode: ${mode})`);
     if (mq.addEventListener) mq.addEventListener("change", apply);

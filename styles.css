@@ -103,5 +103,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 26px}
 
 /* Sudah terpasang di layar utama: tombol Pasang tidak perlu tampil. */
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
-  .install-btn { display: none !important; }
+  .install-btn, .shortcut-note { display: none !important; }
 }
+
+[hidden]{display:none !important}
