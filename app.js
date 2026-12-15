@@ -99,7 +99,9 @@ const libs = {
   docx: () => loadLib("docx",
     "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js", () => window.docx),
   lamejs: () => loadLib("lamejs",
-    "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js", () => window.lamejs)
+    "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js", () => window.lamejs),
+  jszip: () => loadLib("jszip",
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", () => window.JSZip)
 };
 
 function escapeHtml(text) {
@@ -364,10 +366,10 @@ function encodeWav(audioBuffer) {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-async function encodeMp3(audioBuffer) {
+async function encodeMp3(audioBuffer, bitrate = 128) {
   await libs.lamejs();
   const channels = Math.min(2, audioBuffer.numberOfChannels);
-  const encoder = new window.lamejs.Mp3Encoder(channels, audioBuffer.sampleRate, 128);
+  const encoder = new window.lamejs.Mp3Encoder(channels, audioBuffer.sampleRate, bitrate);
   const toInt16 = (floats) => {
     const out = new Int16Array(floats.length);
     for (let i = 0; i < floats.length; i += 1) {
@@ -557,6 +559,204 @@ $("convertBtn").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
     button.textContent = "Convert sekarang";
+  }
+});
+
+
+/* ---------- Kompres file ---------- */
+const COMPRESS_LEVELS = {
+  light:    { imageMax: 2560, imageQuality: 0.85, pdfScale: 1.6, pdfQuality: 0.82, audioBitrate: 128, officeMax: 1920, officeQuality: 0.85 },
+  balanced: { imageMax: 1920, imageQuality: 0.75, pdfScale: 1.25, pdfQuality: 0.72, audioBitrate: 96, officeMax: 1440, officeQuality: 0.75 },
+  max:      { imageMax: 1280, imageQuality: 0.6, pdfScale: 0.95, pdfQuality: 0.55, audioBitrate: 64, officeMax: 1024, officeQuality: 0.62 }
+};
+
+let compressFile = null;
+
+async function compressImageBlob(file, level, ext) {
+  const { img } = await loadImage(file);
+  const scale = Math.min(1, level.imageMax / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext("2d");
+  const keepAlpha = ext === "png" || ext === "webp" || ext === "gif" || ext === "svg";
+  if (!keepAlpha) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const mime = keepAlpha ? "image/webp" : "image/jpeg";
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Kompres gambar gagal."))), mime, level.imageQuality));
+  return { blob, name: `${baseName(file.name)}-kecil.${keepAlpha ? "webp" : "jpg"}`,
+    note: `Ukuran gambar jadi ${canvas.width} × ${canvas.height} px.` };
+}
+
+async function compressPdf(file, level) {
+  const pdf = await readPdfPages(file);
+  await libs.jspdf();
+  const { jsPDF } = window.jspdf;
+  let doc = null;
+  for (let p = 1; p <= pdf.numPages; p += 1) {
+    const page = await pdf.getPage(p);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const pageWmm = (baseViewport.width / 72) * 25.4;
+    const pageHmm = (baseViewport.height / 72) * 25.4;
+    const viewport = page.getViewport({ scale: level.pdfScale });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const imgData = canvas.toDataURL("image/jpeg", level.pdfQuality);
+    if (!doc) {
+      doc = new jsPDF({ unit: "mm", format: [pageWmm, pageHmm],
+        orientation: pageWmm > pageHmm ? "landscape" : "portrait" });
+    } else {
+      doc.addPage([pageWmm, pageHmm], pageWmm > pageHmm ? "landscape" : "portrait");
+    }
+    doc.addImage(imgData, "JPEG", 0, 0, pageWmm, pageHmm);
+  }
+  return { blob: doc.output("blob"), name: `${baseName(file.name)}-kecil.pdf`,
+    note: "Halaman PDF jadi gambar terkompres; teksnya tidak bisa diseleksi lagi." };
+}
+
+async function compressOffice(file, level, ext) {
+  await libs.jszip();
+  const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+  const mediaPaths = Object.keys(zip.files).filter((path) =>
+    /(^|\/)media\/[^/]+\.(jpe?g|png)$/i.test(path) && !zip.files[path].dir);
+  let shrunk = 0;
+  for (const path of mediaPaths) {
+    try {
+      const original = await zip.files[path].async("blob");
+      const isPng = /\.png$/i.test(path);
+      const { img } = await loadImage(new File([original], path.split("/").pop()));
+      const scale = Math.min(1, level.officeMax / Math.max(img.naturalWidth, img.naturalHeight));
+      if (scale >= 1 && original.size < 300 * 1024) continue;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      if (!isPng) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, isPng ? "image/png" : "image/jpeg", level.officeQuality));
+      if (blob && blob.size < original.size) {
+        zip.file(path, blob);
+        shrunk += 1;
+      }
+    } catch { /* gambar yang gagal dibaca dibiarkan apa adanya */ }
+  }
+  const blob = await zip.generateAsync({
+    type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 },
+    mimeType: file.type || "application/octet-stream"
+  });
+  return { blob, name: `${baseName(file.name)}-kecil.${ext}`,
+    note: shrunk ? `${shrunk} gambar di dalam dokumen dikecilkan.` :
+      "Tidak ada gambar besar di dalam dokumen; file hanya di-zip ulang." };
+}
+
+async function compressAudio(file, level) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) throw new Error("Browser ini tidak mendukung pengolahan audio.");
+  const ctx = new AudioCtx();
+  try {
+    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    const blob = await encodeMp3(buffer, level.audioBitrate);
+    return { blob, name: `${baseName(file.name)}-kecil.mp3`,
+      note: `Audio jadi MP3 ${level.audioBitrate} kbps.` };
+  } catch {
+    throw new Error("Suara dari file ini tidak bisa dibaca browser ini.");
+  } finally {
+    ctx.close().catch(() => {});
+  }
+}
+
+async function gzipWrap(file) {
+  if (!("CompressionStream" in window)) {
+    throw new Error("Browser ini belum mendukung kompres .gz. Coba Chrome versi baru ya.");
+  }
+  const stream = file.stream().pipeThrough(new CompressionStream("gzip"));
+  const blob = await new Response(stream).blob();
+  return { blob, name: `${file.name}.gz`,
+    note: "File dibungkus .gz. Buat membukanya, masukkan file .gz ini lagi ke Kompres." };
+}
+
+async function gzipUnwrap(file) {
+  if (!("DecompressionStream" in window)) {
+    throw new Error("Browser ini belum mendukung membuka .gz. Coba Chrome versi baru ya.");
+  }
+  const stream = file.stream().pipeThrough(new DecompressionStream("gzip"));
+  const blob = await new Response(stream).blob();
+  return { blob, name: file.name.replace(/\.gz$/i, "") || "file-asli",
+    note: "File .gz sudah dibuka kembali." };
+}
+
+async function compressAny(file, levelName) {
+  const level = COMPRESS_LEVELS[levelName];
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (["png", "jpg", "jpeg", "webp", "gif", "bmp", "svg"].includes(ext)) {
+    return compressImageBlob(file, level, ext);
+  }
+  if (ext === "pdf") return compressPdf(file, level);
+  if (["docx", "xlsx", "pptx"].includes(ext)) return compressOffice(file, level, ext);
+  if (["mp3", "wav", "ogg", "m4a", "aac", "flac"].includes(ext)) return compressAudio(file, level);
+  if (ext === "gz") return gzipUnwrap(file);
+  if (["mp4", "webm", "mov", "mkv"].includes(ext)) {
+    throw new Error("Kompres video belum ada di ConvertKu, prosesnya lama di HP dan hasilnya sering jelek. Video bisa kamu ambil suaranya jadi MP3 di bagian convert di atas.");
+  }
+  return gzipWrap(file);
+}
+
+$("compressInput").addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  compressFile = file;
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  $("compressInfo").hidden = false;
+  $("compressBadge").textContent = ext.toUpperCase() || "FILE";
+  $("compressName").textContent = file.name;
+  $("compressMeta").textContent = `Ukuran sekarang ${formatBytes(file.size)}`;
+  $("compressRow").hidden = false;
+  $("compressResults").innerHTML = "";
+  $("compressStatus").textContent = "";
+  $("compressStatus").classList.remove("error");
+});
+
+$("compressBtn").addEventListener("click", async () => {
+  if (!compressFile) return;
+  const button = $("compressBtn");
+  const status = $("compressStatus");
+  button.disabled = true;
+  button.textContent = "Lagi kompres…";
+  $("compressResults").innerHTML = "";
+  status.classList.remove("error");
+  status.textContent = `Mengecilkan ${compressFile.name} (${formatBytes(compressFile.size)}). File besar bisa agak lama, jangan tutup halaman ini ya.`;
+  try {
+    const result = await compressAny(compressFile, $("compressLevel").value);
+    const saved = compressFile.size > result.blob.size
+      ? `Hemat ${Math.round((1 - result.blob.size / compressFile.size) * 100)}% 🎉`
+      : "Hasilnya tidak lebih kecil dari aslinya, file ini memang sudah padat.";
+    $("compressResults").innerHTML = `
+      <div class="result">
+        <span class="check">✅</span>
+        <div>
+          <strong>${escapeHtml(result.name)}</strong>
+          <span>${formatBytes(compressFile.size)} → ${formatBytes(result.blob.size)} • ${saved}</span>
+        </div>
+        <a href="${URL.createObjectURL(result.blob)}" download="${escapeHtml(result.name)}">Unduh</a>
+      </div>`;
+    status.textContent = result.note || "";
+    toast("Kompres selesai ✓");
+  } catch (error) {
+    status.textContent = error.message || "Kompres gagal. Coba tingkat kompres lain atau file lain ya.";
+    status.classList.add("error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Kompres sekarang";
   }
 });
 

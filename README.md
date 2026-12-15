@@ -9,7 +9,16 @@ Website/PWA convert file untuk Muhammad. Semua proses berjalan di browser perang
 - Gambar: PNG/JPG/WEBP/GIF/BMP/SVG → PNG/JPG/WEBP/PDF.
 - Audio/video: MP3/WAV/OGG/M4A → MP3/WAV; MP4/WEBM/MOV → MP3/WAV (ekstrak audio dari file video milik pengguna).
 
-Pustaka convert (mammoth, jsPDF, html2canvas, PDF.js, SheetJS, docx, lamejs) dimuat dari CDN jsDelivr saat pertama kali dibutuhkan, lalu tersimpan di cache browser.
+Pustaka convert (mammoth, jsPDF, html2canvas, PDF.js, SheetJS, docx, lamejs, JSZip) dimuat dari CDN jsDelivr saat pertama kali dibutuhkan, lalu tersimpan di cache browser.
+
+## Kompres file
+
+- Gambar: resize + kualitas JPG/WEBP sesuai tingkat kompres.
+- PDF: halaman dirender ulang jadi gambar JPEG lebih kecil (teks tidak lagi bisa diseleksi).
+- DOCX/XLSX/PPTX: gambar di dalam dokumen dikecilkan lalu file di-zip ulang.
+- Audio: encode ulang MP3 bitrate lebih rendah.
+- File lain: dibungkus gzip (.gz); file .gz bisa dibuka kembali.
+- Kompres video belum didukung.
 
 ## Batasan jujur
 

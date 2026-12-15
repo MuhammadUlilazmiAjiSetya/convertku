@@ -1,4 +1,4 @@
-const CACHE = "convertku-v1";
+const CACHE = "convertku-v2";
 const ASSETS = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
