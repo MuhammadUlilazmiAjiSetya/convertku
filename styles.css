@@ -107,3 +107,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 26px}
 }
 
 [hidden]{display:none !important}
+
+/* Footer selalu menempel di bawah layar, walau isi halaman pendek. */
+body{min-height:100dvh;display:flex;flex-direction:column}
+main.wrap{flex:1 0 auto;width:min(760px,100%)}
+footer{margin-top:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
