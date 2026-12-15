@@ -780,3 +780,22 @@ $("installBtn").addEventListener("click", async () => {
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+/* Tombol Pasang disembunyikan kalau aplikasi sudah terpasang
+   (dibuka dari ikon layar utama / mode standalone). */
+(function hideInstallButtonWhenInstalled() {
+  const btn = document.getElementById("installBtn");
+  if (!btn) return;
+  const isInstalled = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches ||
+    window.navigator.standalone === true;
+  const apply = () => { if (isInstalled()) btn.hidden = true; };
+  apply();
+  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+  ["standalone","fullscreen","minimal-ui"].forEach((mode) => {
+    const mq = window.matchMedia(`(display-mode: ${mode})`);
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+  });
+})();

@@ -100,3 +100,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 26px}
   .convert-row{grid-template-columns:1fr}
   .matrix{grid-template-columns:1fr}
 }
+
+/* Sudah terpasang di layar utama: tombol Pasang tidak perlu tampil. */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  .install-btn { display: none !important; }
+}
